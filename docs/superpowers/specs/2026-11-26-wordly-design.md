@@ -139,3 +139,9 @@ error and loading states, the exact prefix size threshold.
 ## Open (ask before first push/deploy)
 - GitHub repo name/owner and the Cloudflare project name (wordly.pages.dev may be taken).
 - "Wordly" is also used by an existing translation company (wordly.ai); fine for now, revisit before app stores.
+
+## Change 2026-11-26: Workers static assets instead of Pages
+The Cloudflare dashboard now lists Pages as legacy. Wordly deploys as a Worker with static assets only
+(`web/wrangler.jsonc`, `wrangler deploy`): same free plan, file limits and custom domains, and the first deploy creates
+the Worker. SPA fallback comes from `not_found_handling: "single-page-application"`, so `_redirects` was removed;
+`_headers` works unchanged.

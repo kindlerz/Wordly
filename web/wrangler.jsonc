@@ -1,0 +1,10 @@
+// Cloudflare Workers static assets: the built site, no server code.
+{
+  "name": "wordly",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // unknown paths (/w/Haus, /about) get index.html; the app routes them
+    "not_found_handling": "single-page-application"
+  }
+}
