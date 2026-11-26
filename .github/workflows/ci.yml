@@ -1,0 +1,26 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Data build tests
+        run: python3 -m unittest tools/test_build_data.py
+      - name: Fixture data
+        run: python3 tools/build_data.py tests/fixtures/mini.jsonl tests/fixtures/ot.txt web/public/data
+      - name: Web checks
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npx tsc -b
+          npm test
+          npm run build
