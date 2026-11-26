@@ -4,7 +4,7 @@ A modern German dictionary for the browser that also works offline. Meanings,
 examples, forms, synonyms, etymology and English, built from Wiktionary and
 OpenThesaurus.
 
-Live: https://wordly.kasra-mp.workers.dev
+Live: https://wordly.kindler.ink
 
 ## Requirements
 - Python 3.10+ (data build, standard library only)
