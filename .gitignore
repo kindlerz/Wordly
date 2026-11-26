@@ -1,0 +1,6 @@
+node_modules/
+web/dist/
+web/public/data/
+data/raw/
+__pycache__/
+.superpowers/

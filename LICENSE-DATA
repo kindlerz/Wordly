@@ -1,0 +1,12 @@
+Wordly's code is licensed under GPL-3.0 (see LICENSE). The dictionary data it
+builds and serves keeps its own licences:
+
+- Wiktionary (German edition), extracted by wiktextract and published at
+  https://kaikki.org/ - Creative Commons Attribution-ShareAlike 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/). Wiktionary contributors.
+
+- OpenThesaurus (https://www.openthesaurus.de/) - GNU LGPL or Creative Commons
+  Attribution-ShareAlike 4.0. OpenThesaurus contributors.
+
+Wordly's built data (web/public/data/) is a derived work of both and is shared
+under CC BY-SA 4.0.
