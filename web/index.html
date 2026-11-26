@@ -8,9 +8,36 @@
     <meta name="theme-color" content="#474ce0" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:site_name" content="Wordly" />
+    <meta property="og:title" content="Wordly – Deutsch, klar erklärt" />
+    <meta property="og:description" content="Freies deutsches Wörterbuch im Browser: über 185.000 Wörter mit Bedeutungen, Beispielen, Formen, Synonymen und Herkunft. Schnell und auch offline." />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {"@context": "https://schema.org", "@type": "WebApplication", "name": "Wordly",
+       "description": "Freies deutsches Wörterbuch im Browser mit Bedeutungen, Beispielen, Formen, Synonymen und Herkunft. Funktioniert auch offline.",
+       "applicationCategory": "ReferenceApplication", "operatingSystem": "Any (Browser)", "inLanguage": "de",
+       "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- for search engines and no-JS visitors; the app replaces it on load -->
+    <div id="root">
+      <main style="max-width:40rem;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>Wordly – Deutsch, klar erklärt</h1>
+        <p>Wordly ist ein freies deutsches Wörterbuch für den Browser: schnell, modern und auch offline nutzbar.</p>
+        <ul>
+          <li>Über 185.000 Wörter mit Bedeutungen und echten Beispielsätzen</li>
+          <li>Deklination und Konjugation, Synonyme, Gegenwörter, Redewendungen und Herkunft</li>
+          <li>Findet auch gebeugte Formen und Schreibweisen ohne Umlaute (ging, Häuser, strasse)</li>
+          <li>Englisch → Deutsch und englische Übersetzungen zu jeder Bedeutung</li>
+          <li>Als App installierbar und komplett offline verfügbar</li>
+          <li>Kostenlos, ohne Werbung, ohne Anmeldung, Open Source</li>
+        </ul>
+        <p>Daten: Wiktionary und OpenThesaurus (CC BY-SA 4.0).</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
