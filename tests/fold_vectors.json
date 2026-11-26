@@ -1,0 +1,11 @@
+[
+  ["Häuser", "haeuser"],
+  ["haeuser", "haeuser"],
+  ["Maße", "masse"],
+  ["Straße", "strasse"],
+  ["Café ÄÖÜ×", "cafe aeoeue×"],
+  ["ğ", "ğ"],
+  ["Ölstand", "oelstand"],
+  ["naïve", "naive"],
+  ["", ""]
+]

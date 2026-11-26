@@ -1,0 +1,4 @@
+# OpenThesaurus test
+Gebäude;Haus;Bau (ugs.);Bauwerk
+gehen;laufen;(sich) bewegen
+hübsch;schön (Hauptform);ansehnlich
