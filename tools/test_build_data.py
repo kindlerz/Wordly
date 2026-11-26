@@ -112,11 +112,21 @@ class CliTest(unittest.TestCase):
             bd.main([raw, os.path.join(FIX, "ot.txt"), out])
 
             with open(os.path.join(out, "latest.json")) as f:
-                self.assertEqual(json.load(f), {"version": "2026-11-01"})
-            base = os.path.join(out, "2026-11-01")
+                version = json.load(f)["version"]
+            self.assertRegex(version, r"^2026-11-01-[0-9a-f]{8}$")
+            base = os.path.join(out, version)
             with open(os.path.join(base, "manifest.json")) as f:
                 man = json.load(f)
-            self.assertEqual(man["version"], "2026-11-01")
+            self.assertEqual(man["version"], version)
+            self.assertEqual(man["sources"]["wiktionary"], "2026-11-01")
+
+            # different input, same date: a different version, so cached chunks never mix
+            ot2 = os.path.join(tmp, "ot2.txt")
+            with open(ot2, "w", encoding="utf-8") as f:
+                f.write("Haus;Heim\n")
+            bd.main([raw, ot2, os.path.join(tmp, "out2")])
+            with open(os.path.join(tmp, "out2", "latest.json")) as f:
+                self.assertNotEqual(json.load(f)["version"], version)
             for kind in ("e", "k", "en"):
                 for i in range(len(man[kind])):
                     self.assertTrue(os.path.exists(os.path.join(base, kind, "%d.json" % i)))

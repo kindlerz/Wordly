@@ -9,12 +9,13 @@ const server: Record<string, unknown> = {
   "/data/v1/manifest.json": { version: "v1", e: ["a"], k: ["a"], en: [], files: 2 },
 }
 
-function setup(missing: string[] = []) {
+function setup(missing: string[] = [], htmlFor: string[] = []) {
   const fetched: string[] = []
   const fetcher = (async (url: string) => {
     fetched.push(url)
     if (!(url in server) || missing.includes(url)) return new Response("no", { status: 404 })
-    return new Response(JSON.stringify(server[url]))
+    if (htmlFor.includes(url)) return new Response("<!doctype html>", { headers: { "content-type": "text/html" } })
+    return new Response(JSON.stringify(server[url]), { headers: { "content-type": "application/json" } })
   }) as typeof fetch
   const store = new Map<string, Response>()
   const cache = {
@@ -66,4 +67,11 @@ test("status before any download reports nothing cached", async () => {
   const { store, off } = setup()
   expect(await off.status()).toEqual({ pinned: null, latest: "v2", cached: 0, total: 5 })
   expect(store.size).toBe(0)
+})
+
+test("an HTML page served for a data file is not cached and fails the download", async () => {
+  const { store, storage, off } = setup([], ["/data/v2/k/1.json"])
+  await expect(off.download("v2", () => {})).rejects.toThrow()
+  expect(store.has("/data/v2/k/1.json")).toBe(false)
+  expect(storage.getItem("wordly-offline")).toBe(null)
 })

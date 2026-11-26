@@ -3,11 +3,15 @@ import { chunkIndex, createStore } from "./store"
 
 const files: Record<string, unknown> = {
   "/data/latest.json": { version: "v1" },
-  "/data/v1/manifest.json": { version: "v1", sources: { wiktionary: "v1", openthesaurus: "v1" }, e: ["haus", "strasse"], k: ["haeuser", "hausz", "strasse"], en: ["house"], files: 6, bytes: 0 },
-  "/data/v1/e/0.json": { Haus: [{ word: "Haus", pos: "Substantiv" }] },
+  "/data/v1/manifest.json": { version: "v1", sources: { wiktionary: "v1", openthesaurus: "v1" }, e: ["bus", "strasse"], k: ["bus", "hausz", "strasse"], en: ["house"], files: 6, bytes: 0 },
+  "/data/v1/e/0.json": {
+    Bus: [{ word: "Bus", pos: "Substantiv" }], Hau: [{ word: "Hau", pos: "Substantiv" }], Busse: [{ word: "Busse", pos: "Nachname" }], Haus: [{ word: "Haus", pos: "Substantiv" }],
+    "Maß": [{ word: "Maß", pos: "Substantiv" }], Masse: [{ word: "Masse", pos: "Substantiv" }],
+  },
   "/data/v1/e/1.json": { Strasse: [{ word: "Strasse", pos: "Substantiv" }], "Straße": [{ word: "Straße", pos: "Substantiv" }] },
-  "/data/v1/k/0.json": [["Häuser", "Haus", ""], ["Haus", "Haus", "Substantiv"], ["Hausarzt", "Hausarzt", "Substantiv"], ["hausen", "hausen", "Verb"]],
-  "/data/v1/k/1.json": [["Hauszelt", "Hauszelt", "Substantiv"]],
+  "/data/v1/k/0.json": [["Bus", "Bus", "Substantiv"], ["Busse", "Busse", "Nachname"], ["Busse", "Bus", ""], ["Häuser", "Haus", ""], ["Haus", "Haus", "Substantiv"], ["Haus", "Hau", ""], ["Hausarzt", "Hausarzt", "Substantiv"], ["hausen", "hausen", "Verb"]],
+  "/data/v1/k/1.json": [["Hauszelt", "Hauszelt", "Substantiv"], ["Maß", "Maß", "Substantiv"], ["Masse", "Masse", "Substantiv"], ["Maße", "Maß", ""],
+    ["Sie", "Sie", "Pronomen"], ["sie", "er", ""], ["sie", "es", ""], ["sie", "ihn", ""]],
   "/data/v1/k/2.json": [["Strasse", "Strasse", "Substantiv"], ["Straße", "Straße", "Substantiv"], ["Straßen", "Straße", ""]],
   "/data/v1/en/0.json": [["house", "Haus", "Substantiv"]],
 }
@@ -67,9 +71,26 @@ test("near returns lemmas around a missing word", async () => {
   expect(n.every(k => k.pos !== "")).toBe(true)
 })
 
-test("lemmasOf maps an inflected form to its lemmas", async () => {
+test("resolve ranks exact spelling, then forms and case, then umlaut folding; names last", async () => {
   const s = createStore(fake)
-  expect(await s.lemmasOf("häuser")).toEqual(["Haus"])
-  expect(await s.lemmasOf("Haus")).toEqual([])
-  expect(await s.lemmasOf("aaa")).toEqual([])
+  const words = async (w: string) => (await s.resolve(w)).entries.map(e => e.word)
+  expect(await words("Maße")).toEqual(["Maß", "Masse"])          // typed ß: the form beats the folded match
+  expect((await s.resolve("Maße")).forms).toEqual(["Maß"])
+  expect(await words("Masse")).toEqual(["Masse"])
+  expect(await words("haus")).toEqual(["Haus", "Hau"])
+  expect(await words("Haus")).toEqual(["Haus"])                  // exact common word: no "also a form of"
+  expect((await s.resolve("haus")).forms).toEqual(["Hau"])
+  expect(await words("Busse")).toEqual(["Bus", "Busse"])        // surname after the common word
+  expect(await words("strasse")).toEqual(["Strasse", "Straße"])
+  expect(await words("Unbekannt")).toEqual([])
+})
+
+test("a pinned version that is gone falls back to latest.json", async () => {
+  const s = createStore(fake, "/data", () => "v9")
+  expect((await s.getManifest()).version).toBe("v1")
+})
+
+test("search shows one row per form spelling", async () => {
+  const s = createStore(fake)
+  expect((await s.search("sie")).de.map(k => k.shown)).toEqual(["sie", "Sie"]) // exact spelling first, one form row
 })

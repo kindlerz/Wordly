@@ -17,21 +17,31 @@ jobs:
         with: { python-version: "3.13" }
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
-      - name: Download raw data
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: tools/fetch_raw.sh data/raw
-      - name: Data key
-        id: key
-        run: echo "sha=$(cat tools/build_data.py data/raw/* | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - name: Cached data
-        id: cache
-        uses: actions/cache@v6
+      # code pushes reuse the last data build, so offline users only re-download on the monthly data run
+      - name: Reuse last data (push)
+        id: reuse
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v6
         with:
           path: web/public/data
-          key: data-${{ steps.key.outputs.sha }}
+          key: data-none
+          restore-keys: data-
+      - name: Download raw data
+        if: steps.reuse.outputs.cache-matched-key == ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: tools/fetch_raw.sh data/raw
       - name: Build data
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: python3 tools/build_data.py data/raw/dewiktionary-*.jsonl.gz data/raw/openthesaurus-*.zip web/public/data
+        if: steps.reuse.outputs.cache-matched-key == ''
+        run: |
+          rm -rf web/public/data
+          python3 tools/build_data.py data/raw/dewiktionary-*.jsonl.gz data/raw/openthesaurus-*.zip web/public/data
+          echo "DATA_KEY=data-$(cat web/public/data/latest.json | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+      - name: Save data
+        if: steps.reuse.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v6
+        with:
+          path: web/public/data
+          key: ${{ env.DATA_KEY }}
       - name: Build app
         working-directory: web
         run: |

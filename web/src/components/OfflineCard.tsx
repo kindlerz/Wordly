@@ -41,7 +41,7 @@ export function OfflineCard() {
         {offline && !st && <p className="text-muted-foreground">Prüfe …</p>}
         {st?.pinned && !prog && (
           <div className="flex items-center gap-2 font-medium text-emerald-600 dark:text-emerald-400">
-            <CircleCheck className="size-4" /> Offline bereit · Stand {st.pinned}
+            <CircleCheck className="size-4" /> Offline bereit · Stand {st.pinned.slice(0, 10)}
           </div>
         )}
         {st && !st.pinned && !prog && (
@@ -63,7 +63,7 @@ export function OfflineCard() {
             <Button onClick={() => download(target)}><CloudDownload /> {st.cached > 0 ? "Download fortsetzen" : "Offline verfügbar machen"}</Button>
           )}
           {!prog && st?.pinned && st.latest && st.latest !== st.pinned && (
-            <Button onClick={() => download(st.latest!)}><CloudDownload /> Neue Daten laden (Stand {st.latest})</Button>
+            <Button onClick={() => download(st.latest!)}><CloudDownload /> Neue Daten laden (Stand {st.latest.slice(0, 10)})</Button>
           )}
           {!prog && st?.pinned && (
             <Button variant="outline" onClick={() => offline!.remove().then(() => location.reload())}>Offline-Daten löschen</Button>

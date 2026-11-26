@@ -13,6 +13,7 @@ between equal keys. manifest[kind] lists each chunk's first folded key; the clie
 loads the last chunk whose first key <= its folded query.
 """
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -204,9 +205,20 @@ def read_ot_file(path):
         return read_ot(f.read().splitlines())
 
 
+def input_hash(*paths):
+    """First 8 hex of sha256 over the inputs and this script: new content always gets a new version."""
+    h = hashlib.sha256()
+    for p in paths:
+        with open(p, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+    return h.hexdigest()[:8]
+
+
 def main(argv):
     raw, ot_path, outdir = argv
-    version = date_of(raw)
+    # data URLs are cached as immutable, so the version must change whenever the content can
+    version = date_of(raw) + "-" + input_hash(raw, ot_path, os.path.abspath(__file__))
     ot = read_ot_file(ot_path)
 
     entries, pending, all_forms = {}, [], {}  # word -> [entry]; (form, lemma) from form-of records; word -> forms
@@ -255,7 +267,7 @@ def main(argv):
 
     base = os.path.join(outdir, version)
     shutil.rmtree(base, ignore_errors=True)
-    manifest = {"version": version, "sources": {"wiktionary": version, "openthesaurus": date_of(ot_path)}}
+    manifest = {"version": version, "sources": {"wiktionary": date_of(raw), "openthesaurus": date_of(ot_path)}}
     files = total = 0
     for kind, items, keyfn in (("e", entries, fold), ("k", keys, lambda k: k), ("en", en, lambda k: k)):
         parts = chunk(items, LIMIT, key=keyfn)

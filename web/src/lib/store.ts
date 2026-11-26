@@ -17,6 +17,7 @@ export type Manifest = {
 type Row = Key & { key: string }
 
 export const DATA = "/data"
+const PROPER = /Nachname|Toponym|Eigenname|Vorname/
 export const PIN = "wordly-offline" // localStorage: version whose full offline download finished
 const PER_GROUP = 8
 const MAX_SPILL = 3 // chunks a prefix search may read
@@ -47,9 +48,12 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
     if (!r.ok) throw new Error(`${url}: ${r.status}`)
     return r.json()
   }
-  const getManifest = () => manifest ??= (pinned() ? Promise.resolve({ version: pinned() }) : getJson(`${base}/latest.json`))
-    .then(l => getJson(`${base}/${l.version}/manifest.json`))
-    .catch(err => { manifest = undefined; throw err })
+  const latest = () => getJson(`${base}/latest.json`).then(l => getJson(`${base}/${l.version}/manifest.json`))
+  const getManifest = (): Promise<Manifest> => manifest ??= (async () => {
+    const pin = pinned()
+    // a pinned version normally comes from the offline cache; if it is gone (cache cleared, hard reload), use latest
+    return pin ? getJson(`${base}/${pin}/manifest.json`).catch(latest) : latest()
+  })().catch(err => { manifest = undefined; throw err })
   const chunk = <T,>(kind: string, i: number): Promise<T> => {
     const url = `${base}/${kind}/${i}.json`
     let p = chunks.get(url)
@@ -72,7 +76,10 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
       out.push(...(await rows(kind, i)).filter(r => r.key.startsWith(k)))
       if (!starts[i + 1]?.startsWith(k)) break
     }
-    return out.sort(rank(q, k)).slice(0, PER_GROUP).map(({ shown, word, pos }) => ({ shown, word, pos }))
+    const forms = new Set<string>() // one "Form von" row per spelling ("sie" is a form of er, es, ihn, ...)
+    return out.sort(rank(q, k))
+      .filter(r => r.pos !== "" || (!forms.has(r.shown) && !!forms.add(r.shown)))
+      .slice(0, PER_GROUP).map(({ shown, word, pos }) => ({ shown, word, pos }))
   }
 
   return {
@@ -87,12 +94,32 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
       return part[word] ?? Object.keys(part).filter(w => fold(w) === k).flatMap(w => part[w])
     },
 
-    /** Lemmas a word is an inflected form of ("ging" → ["gehen"]); [] for lemmas and unknown words. */
-    async lemmasOf(word: string): Promise<string[]> {
-      const k = fold(word.trim())
-      const i = chunkIndex((await getManifest()).k, k)
-      if (i < 0) return []
-      return [...new Set((await rows("k", i)).filter(r => r.key === k && r.pos === "").map(r => r.word))]
+    /** What /w/<word> shows, best first: entries spelled like the word and lemmas it is a form of.
+     * `forms` lists the words that came in as "word is a form of X". */
+    async resolve(word: string): Promise<{ entries: Entry[]; forms: string[] }> {
+      const q = word.trim(), k = fold(q), lower = q.toLowerCase()
+      const m = await getManifest()
+      const ei = chunkIndex(m.e, k), ki = chunkIndex(m.k, k)
+      const part = ei < 0 ? {} : await chunk<Record<string, Entry[]>>("e", ei)
+      const formRows = ki < 0 ? [] : (await rows("k", ki)).filter(r => r.key === k && r.pos === "")
+      const ascii = /^[\x00-\x7f]*$/.test(q) // no umlaut keyboard: "strasse" means Straße
+      const best = new Map<string, { score: number; form: boolean }>()
+      const offer = (w: string, score: number, form: boolean) => {
+        if (!best.has(w) || best.get(w)!.score > score) best.set(w, { score, form })
+      }
+      for (const w of Object.keys(part)) {
+        if (w === q) offer(w, 0, false)
+        else if (w.toLowerCase() === lower) offer(w, 1, false)
+        else if (fold(w) === k) offer(w, ascii ? 1.4 : 2, false)
+      }
+      for (const r of formRows) offer(r.word, r.shown === q ? 1.5 : r.shown.toLowerCase() === lower ? 2.5 : 3, true)
+      // an exact common word ("Haus", "sie") stands alone; a surname-only match ("Busse") keeps the rest
+      const exact = best.has(q) && best.get(q)!.score === 0 && (part[q] ?? []).some(e => !PROPER.test(e.pos))
+      const words = [...best.keys()].filter(w => !exact || w.toLowerCase() === lower)
+      const lists = await Promise.all(words.map(w => part[w] ?? this.lookup(w)))
+      const entries = words.flatMap((w, i) => lists[i].map(e => ({ e, key: [+PROPER.test(e.pos), best.get(w)!.score] })))
+        .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1]).map(x => x.e)
+      return { entries, forms: words.filter(w => best.get(w)!.form) }
     },
 
     async search(q: string): Promise<{ de: Key[]; en: Key[] }> {

@@ -36,7 +36,8 @@ export default defineConfig({
           {
             // must match DATA_CACHE in src/lib/offline.ts: lookups and the full download share one cache
             urlPattern: /\/data\/[^/]+\/.+\.json$/, handler: "CacheFirst",
-            options: { cacheName: "wordly-data", cacheableResponse: { statuses: [200] } },
+            // Pages serves index.html (200) for missing files: only cache real JSON
+            options: { cacheName: "wordly-data", cacheableResponse: { statuses: [200], headers: { "content-type": "application/json" } } },
           },
         ],
       },

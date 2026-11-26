@@ -3,12 +3,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { fold } from "@/lib/fold"
 import { forSense, formRows } from "@/lib/forms"
 import { type Entry, type Key, store } from "@/lib/store"
 import { Example, Forms, Glance, Hero, Rels, Word } from "./parts"
 
-type State = { word: string; entries?: Entry[]; near?: Key[]; error?: boolean }
+type State = { word: string; entries?: Entry[]; forms?: string[]; near?: Key[]; error?: boolean }
 
 export function EntryPage({ word }: { word: string }) {
   const [st, setSt] = useState<State>({ word })
@@ -17,14 +16,10 @@ export function EntryPage({ word }: { word: string }) {
   useEffect(() => {
     let live = true
     setIdx(0)
-    store.lookup(word).then(
-      async entries => {
-        if (!entries.length) {
-          const lemmas = await store.lemmasOf(word)
-          if (lemmas.length) entries = (await Promise.all(lemmas.map(l => store.lookup(l)))).flat()
-        }
+    store.resolve(word).then(
+      async ({ entries, forms }) => {
         const near = entries.length ? [] : await store.near(word)
-        if (live) setSt({ word, entries, near })
+        if (live) setSt({ word, entries, forms, near })
       },
       () => live && setSt({ word, error: true }))
     return () => { live = false }
@@ -49,11 +44,13 @@ export function EntryPage({ word }: { word: string }) {
         {entries.length > 1 && (
           <div className="mb-6 flex flex-wrap gap-2">
             {entries.map((x, i) => (
-              <Button key={i} size="sm" variant={i === idx ? "default" : "outline"} className="rounded-full" onClick={() => setIdx(i)}>{x.pos}</Button>
+              <Button key={i} size="sm" variant={i === idx ? "default" : "outline"} className="rounded-full" onClick={() => setIdx(i)}>
+                {entries.some(y => y.word !== x.word) ? <><span className="font-semibold">{x.word}</span> · {x.pos}</> : x.pos}
+              </Button>
             ))}
           </div>
         )}
-        {e.word !== word && fold(e.word) !== fold(word) && (
+        {st.forms!.includes(e.word) && (
           <p className="mb-4 text-sm text-muted-foreground">„{word}“ ist eine Form von <span className="font-medium text-foreground">{e.word}</span>.</p>
         )}
         <Hero e={e} />

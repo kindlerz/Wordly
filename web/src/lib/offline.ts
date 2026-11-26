@@ -17,7 +17,8 @@ export function createOffline({ caches, fetch, storage, base = DATA }: Deps) {
     const hit = await cache.match(url)
     if (hit) return hit
     const r = await fetch(url)
-    if (!r.ok) throw new Error(`${url}: ${r.status}`)
+    // Pages answers missing files with index.html (200): never store that as data
+    if (!r.ok || !r.headers.get("content-type")?.includes("json")) throw new Error(`${url}: ${r.status} ${r.headers.get("content-type")}`)
     await cache.put(url, r.clone())
     return r
   }

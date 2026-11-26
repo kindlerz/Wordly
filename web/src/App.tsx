@@ -43,7 +43,7 @@ export default function App() {
         </footer>
         {update && route.page !== "about" && (
           <div role="status" className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md items-center gap-3 rounded-xl border bg-popover p-3 pl-4 text-sm shadow-lg">
-            <span className="flex-1">Neue Daten verfügbar (Stand {update}).</span>
+            <span className="flex-1">Neue Daten verfügbar (Stand {update.slice(0, 10)}).</span>
             <Button size="sm" onClick={() => navigate("/about")}>Laden</Button>
             <Button size="sm" variant="ghost" onClick={() => setUpdate(null)}>Später</Button>
           </div>

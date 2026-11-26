@@ -3,7 +3,10 @@ import { useEffect, useState } from "react"
 export type Route = { page: "home" } | { page: "about" } | { page: "word"; word: string }
 
 export function parse(path: string): Route {
-  if (path.startsWith("/w/")) return { page: "word", word: decodeURIComponent(path.slice(3)) }
+  if (path.startsWith("/w/")) {
+    const raw = path.slice(3)
+    try { return { page: "word", word: decodeURIComponent(raw) } } catch { return { page: "word", word: raw } } // "/w/100%"
+  }
   if (path === "/about") return { page: "about" }
   return { page: "home" }
 }
