@@ -103,6 +103,11 @@ def labels(x):
     return list(dict.fromkeys(out))
 
 
+def strip_refs(t):
+    """Drop wiktextract's superscript markers: "Straße ^([1])" -> "Straße", "hūs ^(→ goh)" -> "hūs"."""
+    return clean(re.sub(r"\s*\^\([^)]*\)", "", t))
+
+
 def rel(items):
     return [{"w": clean(i["word"]), "s": i.get("sense_index", ""), "l": labels(i)} for i in items if i.get("word")]
 
@@ -122,7 +127,7 @@ def map_entry(d):
         "ipa": [s["ipa"] for s in snd if s.get("ipa")][:2],
         "audio": next((s["mp3_url"].removeprefix(COMMONS) for s in snd if s.get("mp3_url")), None),
         "hyph": "·".join(d["hyphenations"][0].get("parts", [])) if d.get("hyphenations") else "",
-        "senses": [{"i": s.get("sense_index", ""), "g": s["glosses"], "l": labels(s),
+        "senses": [{"i": s.get("sense_index", ""), "g": [strip_refs(g) for g in s["glosses"]], "l": labels(s),
                     "ex": [{"t": e["text"], "b": e.get("bold_text_offsets", []), "r": e.get("ref", "")}
                            for e in s.get("examples", []) if e.get("text")]}
                    for s in senses],
@@ -134,7 +139,7 @@ def map_entry(d):
         "expr": [{"w": x["word"], "n": x.get("note", ""), "s": x.get("sense_index", "")}
                  for x in d.get("expressions", []) if x.get("word")],
         "derived": [x["word"] for x in d.get("derived", []) if x.get("word")],
-        "etym": [clean(re.sub(r"\s*\^\(→ [^)]*\)", "", t)) for t in d.get("etymology_texts", [])],
+        "etym": [strip_refs(t) for t in d.get("etymology_texts", [])],
         "ot": [],
     }
 

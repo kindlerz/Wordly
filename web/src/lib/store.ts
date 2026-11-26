@@ -85,6 +85,14 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
       return part[word] ?? Object.keys(part).filter(w => fold(w) === k).flatMap(w => part[w])
     },
 
+    /** Lemmas a word is an inflected form of ("ging" → ["gehen"]); [] for lemmas and unknown words. */
+    async lemmasOf(word: string): Promise<string[]> {
+      const k = fold(word.trim())
+      const i = chunkIndex((await getManifest()).k, k)
+      if (i < 0) return []
+      return [...new Set((await rows("k", i)).filter(r => r.key === k && r.pos === "").map(r => r.word))]
+    },
+
     async search(q: string): Promise<{ de: Key[]; en: Key[] }> {
       const t = q.trim(), k = fold(t)
       if (!k) return { de: [], en: [] }

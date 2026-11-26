@@ -47,6 +47,10 @@ class MapTest(unittest.TestCase):
         self.assertEqual(e["senses"][0]["ex"][0], {"t": "Das Haus steht.", "b": [[4, 8]], "r": ""})
         self.assertEqual(e["etym"], ["althochdeutsch hūs"])
 
+    def test_gloss_markers_stripped(self):
+        d = dict(fixture_lines()[0], senses=[{"sense_index": "2", "glosses": ["eine Straße ^([1]), mit Gehwegen"]}])
+        self.assertEqual(bd.map_entry(d)["senses"][0]["g"], ["eine Straße, mit Gehwegen"])
+
     def test_form_of_skipped(self):
         lines = fixture_lines()
         self.assertIsNone(bd.map_entry(lines[1]))           # Häusern, form-of

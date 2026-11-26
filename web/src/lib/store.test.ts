@@ -66,3 +66,10 @@ test("near returns lemmas around a missing word", async () => {
   expect(n.map(k => k.shown)).toContain("Hausarzt")
   expect(n.every(k => k.pos !== "")).toBe(true)
 })
+
+test("lemmasOf maps an inflected form to its lemmas", async () => {
+  const s = createStore(fake)
+  expect(await s.lemmasOf("häuser")).toEqual(["Haus"])
+  expect(await s.lemmasOf("Haus")).toEqual([])
+  expect(await s.lemmasOf("aaa")).toEqual([])
+})
