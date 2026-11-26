@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { type Manifest, store } from "@/lib/store"
+import { OfflineCard } from "./OfflineCard"
 
 export function About() {
   const [m, setM] = useState<Manifest>()
@@ -10,6 +11,7 @@ export function About() {
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-12">
       <h1 className="font-serif text-4xl font-semibold">Über Word<span className="text-primary">ly</span></h1>
       <p className="text-muted-foreground">Ein freies deutsches Wörterbuch: Bedeutungen, Beispiele, Formen, Synonyme und Herkunft, schnell und auch offline.</p>
+      <OfflineCard />
       <Card>
         <CardHeader><CardTitle>Daten</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm leading-relaxed">

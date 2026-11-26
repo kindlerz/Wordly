@@ -17,6 +17,7 @@ export type Manifest = {
 type Row = Key & { key: string }
 
 export const DATA = "/data"
+export const PIN = "wordly-offline" // localStorage: version whose full offline download finished
 const PER_GROUP = 8
 const MAX_SPILL = 3 // chunks a prefix search may read
 
@@ -36,7 +37,8 @@ function rank(q: string, k: string) {
     +(a.pos === "") - +(b.pos === "") || a.key.length - b.key.length || a.shown.localeCompare(b.shown, "de")
 }
 
-export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base = DATA) {
+/** `pinned` returns the version of a finished offline download; it wins over latest.json until updated. */
+export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base = DATA, pinned: () => string | null = () => null) {
   let manifest: Promise<Manifest> | undefined
   const chunks = new Map<string, Promise<unknown>>()
 
@@ -45,7 +47,7 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
     if (!r.ok) throw new Error(`${url}: ${r.status}`)
     return r.json()
   }
-  const getManifest = () => manifest ??= getJson(`${base}/latest.json`)
+  const getManifest = () => manifest ??= (pinned() ? Promise.resolve({ version: pinned() }) : getJson(`${base}/latest.json`))
     .then(l => getJson(`${base}/${l.version}/manifest.json`))
     .catch(err => { manifest = undefined; throw err })
   const chunk = <T,>(kind: string, i: number): Promise<T> => {
@@ -112,4 +114,4 @@ export function createStore(fetcher: typeof fetch = (...a) => fetch(...a), base 
   }
 }
 
-export const store = createStore()
+export const store = createStore(undefined, DATA, () => globalThis.localStorage?.getItem(PIN) ?? null)
